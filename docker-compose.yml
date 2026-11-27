@@ -1,0 +1,41 @@
+# Local: docker compose up -d db
+# Luego: npm run db:migrate && npm run db:seed && npm run dev
+# VPS: llena APP_PASSWORD, API_TOKEN y AUTH_SECRET en .env y corre docker compose up -d --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kanban}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kanban}
+      POSTGRES_DB: ${POSTGRES_DB:-kanban}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kanban} -d ${POSTGRES_DB:-kanban}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@db:5432/${POSTGRES_DB:-kanban}
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      API_TOKEN: ${API_TOKEN:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Mexico_City}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+
+volumes:
+  pgdata:
