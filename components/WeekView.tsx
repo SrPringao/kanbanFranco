@@ -26,6 +26,7 @@ import { BoardProvider, useBoard } from "./BoardContext";
 import { FilterBar } from "./FilterBar";
 import { AvatarMenu } from "./Header";
 import { TaskDrawer } from "./TaskDrawer";
+import { ChecklistBadge } from "./Checklist";
 import { CompleteButton, dueLabel } from "./TaskRow";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -70,6 +71,7 @@ function CompactRow({ task, overlay = false }: { task: Task; overlay?: boolean }
         </button>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
           {project ? <span className="pill !h-5 !text-[11px]">{project.name}</span> : null}
+          <ChecklistBadge items={task.checklist} />
           {task.isFixed ? <span>Acordado</span> : null}
           {due && !done ? <span className="font-medium text-warn">{due.text}</span> : null}
         </div>

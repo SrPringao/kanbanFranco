@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarDays, Plus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { isISODate, placementFor, shortDay, type WhenKey } from "@/lib/dates";
 import { parseQuick } from "@/lib/parse";
@@ -49,7 +50,9 @@ function rememberProject(slug: string) {
 type WhenState = { kind: "chip"; key: WhenKey } | { kind: "date"; date: string };
 
 function useQuickAdd() {
-  const { projects, add, today } = useBoard();
+  const { projects: allProjects, add, today } = useBoard();
+  // Los archivados no se ofrecen al agregar.
+  const projects = allProjects.filter((p) => !p.archived);
   const stored = useSyncExternalStore(subscribeLastProject, readLastProject, () => null);
   const [text, setText] = useState("");
   const [when, setWhen] = useState<WhenState>({ kind: "chip", key: "hoy" });
@@ -144,6 +147,14 @@ function ProjectChips({ state }: { state: QuickState }) {
           {p.name}
         </button>
       ))}
+      <Link
+        href="/proyectos"
+        aria-label="Agregar o editar proyectos"
+        title="Agregar o editar proyectos"
+        className="chip !w-9 justify-center !px-0"
+      >
+        <Plus size={15} aria-hidden />
+      </Link>
     </>
   );
 }

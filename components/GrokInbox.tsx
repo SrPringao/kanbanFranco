@@ -6,6 +6,7 @@ import { projectStyle } from "@/lib/projects";
 import type { Task } from "@/lib/types";
 import { inboxGroups } from "@/lib/views";
 import { useBoard } from "./BoardContext";
+import { ChecklistBadge } from "./Checklist";
 
 function SuggestionCard({ task }: { task: Task }) {
   const { accept, pickTask, projectsById } = useBoard();
@@ -26,6 +27,7 @@ function SuggestionCard({ task }: { task: Task }) {
           <span className="inline-block size-2 rounded-full" style={{ background: "var(--pc-d)" }} aria-hidden />
           {project?.name}
           {task.suggestedWhen?.label ? <span>→ {task.suggestedWhen.label}</span> : null}
+          {task.checklist.length ? <ChecklistBadge items={task.checklist} className="ml-1" /> : null}
         </span>
       </button>
       <button

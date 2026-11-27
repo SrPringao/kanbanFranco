@@ -14,19 +14,8 @@ const rows = [
 async function main() {
   const db = getDb();
   for (const row of rows) {
-    await db
-      .insert(projects)
-      .values(row)
-      .onConflictDoUpdate({
-        target: projects.slug,
-        set: {
-          name: row.name,
-          groupSlug: row.groupSlug,
-          color: row.color,
-          colorDark: row.colorDark,
-          sort: row.sort,
-        },
-      });
+    // Solo crea los proyectos iniciales si no existen: lo que se edite en la app se respeta.
+    await db.insert(projects).values(row).onConflictDoNothing({ target: projects.slug });
   }
   console.log("Proyectos listos");
   await getPool().end();

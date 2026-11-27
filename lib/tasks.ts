@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { projects, tasks } from "@/db/schema";
 import { APP_TZ, mondayOf, todayISO, type Placement } from "./dates";
 import { byRank, isForToday } from "./views";
-import type { Board, Project, Suggestion, Task, TaskSource, TaskStatus } from "./types";
+import type { Board, ChecklistItem, Project, Suggestion, Task, TaskSource, TaskStatus } from "./types";
 
 export function appToday() {
   return todayISO(process.env.APP_TIMEZONE || APP_TZ);
@@ -18,6 +18,7 @@ const columns = {
   id: tasks.id,
   title: tasks.title,
   note: tasks.note,
+  checklist: tasks.checklist,
   projectId: tasks.projectId,
   status: tasks.status,
   scheduledFor: tasks.scheduledFor,
@@ -43,6 +44,7 @@ function toTask(row: Row): Task {
     id: row.id,
     title: row.title,
     note: row.note,
+    checklist: row.checklist ?? [],
     projectId: row.projectId,
     status: row.status,
     scheduledFor: row.scheduledFor,
@@ -129,6 +131,7 @@ export type NewTask = {
   dueBefore?: string | null;
   isFixed?: boolean;
   note?: string | null;
+  checklist?: ChecklistItem[];
   source?: TaskSource;
   sourceNote?: string | null;
   suggestedWhen?: Suggestion | null;
@@ -151,6 +154,7 @@ export async function createTask(input: NewTask) {
       dueBefore: input.dueBefore ?? null,
       isFixed: input.isFixed ?? false,
       note: input.note ?? null,
+      checklist: input.checklist ?? [],
       rank,
       source: input.source ?? "manual",
       sourceNote: input.sourceNote ?? null,
@@ -166,6 +170,7 @@ export async function createTask(input: NewTask) {
 export type TaskChanges = {
   title?: string;
   note?: string | null;
+  checklist?: ChecklistItem[];
   projectId?: number;
   scheduledFor?: string | null;
   dueBefore?: string | null;
@@ -178,6 +183,7 @@ export async function updateTask(id: string, changes: TaskChanges) {
   const set: Partial<typeof tasks.$inferInsert> = {};
   if (changes.title !== undefined) set.title = changes.title;
   if (changes.note !== undefined) set.note = changes.note;
+  if (changes.checklist !== undefined) set.checklist = changes.checklist;
   if (changes.projectId !== undefined) set.projectId = changes.projectId;
   if (changes.isFixed !== undefined) set.isFixed = changes.isFixed;
   if (changes.dueBefore !== undefined) set.dueBefore = changes.dueBefore;
@@ -200,6 +206,22 @@ export async function completeTask(id: string, done: boolean) {
 export async function deleteTask(id: string) {
   const deleted = await getDb().delete(tasks).where(eq(tasks.id, id)).returning({ id: tasks.id });
   return deleted.length > 0;
+}
+
+/**
+ * Descarta sugerencias (solo las que siguen en "por acomodar"; nunca toca tareas
+ * aceptadas). Por ids, por lote o por etiqueta de lote.
+ */
+export async function discardSuggestions(filter: { ids?: string[]; batchId?: string; batchLabel?: string }) {
+  const conditions: SQL[] = [];
+  if (filter.ids?.length) conditions.push(inArray(tasks.id, filter.ids));
+  if (filter.batchId) conditions.push(eq(tasks.batchId, filter.batchId));
+  if (filter.batchLabel) conditions.push(eq(tasks.batchLabel, filter.batchLabel));
+  if (!conditions.length) return [];
+  return getDb()
+    .delete(tasks)
+    .where(and(eq(tasks.status, "inbox"), or(...conditions)))
+    .returning({ id: tasks.id, title: tasks.title });
 }
 
 /** Aplica una sugerencia (la propia o una nueva) y pasa la tarea a todo. */
@@ -245,4 +267,66 @@ export async function setPriority(id: string, position: number) {
   ordered.splice(index, 0, task);
   await reorder(ordered.map((t) => t.id));
   return { task: await getTask(id), position: index + 1, total: ordered.length };
+}
+
+// ---- Proyectos ----
+
+function slugify(value: string) {
+  return (
+    value
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "proyecto"
+  );
+}
+
+async function uniqueSlug(base: string) {
+  const existing = new Set((await listProjects()).map((p) => p.slug));
+  if (!existing.has(base)) return base;
+  for (let n = 2; ; n += 1) if (!existing.has(`${base}-${n}`)) return `${base}-${n}`;
+}
+
+export async function createProject(input: { name: string; groupSlug: string; color: string; colorDark: string }) {
+  const all = await listProjects();
+  const sort = all.reduce((max, p) => Math.max(max, p.sort), 0) + 1;
+  const [row] = await getDb()
+    .insert(projects)
+    .values({
+      slug: await uniqueSlug(slugify(input.name)),
+      name: input.name,
+      groupSlug: slugify(input.groupSlug),
+      color: input.color,
+      colorDark: input.colorDark,
+      sort,
+    })
+    .returning();
+  return row;
+}
+
+export async function updateProject(
+  id: number,
+  changes: { name?: string; groupSlug?: string; color?: string; colorDark?: string; archived?: boolean },
+) {
+  const set: Partial<typeof projects.$inferInsert> = {};
+  if (changes.name !== undefined) set.name = changes.name;
+  if (changes.groupSlug !== undefined) set.groupSlug = slugify(changes.groupSlug);
+  if (changes.color !== undefined) set.color = changes.color;
+  if (changes.colorDark !== undefined) set.colorDark = changes.colorDark;
+  if (changes.archived !== undefined) set.archived = changes.archived;
+  if (!Object.keys(set).length) return null;
+  const [row] = await getDb().update(projects).set(set).where(eq(projects.id, id)).returning();
+  return row ?? null;
+}
+
+/** Pendientes (todo + inbox) por proyecto, para la página de proyectos. */
+export async function openCountsByProject() {
+  const rows = await getDb()
+    .select({ projectId: tasks.projectId, count: sql<number>`count(*)::int` })
+    .from(tasks)
+    .where(inArray(tasks.status, ["todo", "inbox"]))
+    .groupBy(tasks.projectId);
+  return new Map(rows.map((r) => [r.projectId, Number(r.count)]));
 }

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { projectStyle } from "@/lib/projects";
 import type { Task } from "@/lib/types";
 import { useBoard } from "./BoardContext";
+import { Checklist } from "./Checklist";
 import { DatePicker } from "./DatePicker";
 
 export function TaskDrawer() {
@@ -25,6 +26,13 @@ function DrawerForm({ task }: { task: Task }) {
   const [scheduledFor, setScheduledFor] = useState(task.scheduledFor ?? "");
   const [dueBefore, setDueBefore] = useState(task.dueBefore ?? "");
   const [isFixed, setFixed] = useState(task.isFixed);
+  const [checklist, setChecklist] = useState(task.checklist);
+
+  // Marcar, agregar y quitar pasos se guarda al momento; el texto, al salir del campo.
+  function changeChecklist(next: typeof checklist, persist = true) {
+    setChecklist(next);
+    if (persist) update(task.id, { checklist: next });
+  }
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -41,6 +49,7 @@ function DrawerForm({ task }: { task: Task }) {
     if ((scheduledFor || null) !== task.scheduledFor) changes.scheduledFor = scheduledFor || null;
     if ((dueBefore || null) !== task.dueBefore) changes.dueBefore = dueBefore || null;
     if (isFixed !== task.isFixed) changes.isFixed = isFixed;
+    if (JSON.stringify(checklist) !== JSON.stringify(task.checklist)) changes.checklist = checklist;
     if (Object.keys(changes).length) update(task.id, changes);
     closeTask();
   }
@@ -97,15 +106,17 @@ function DrawerForm({ task }: { task: Task }) {
               id={`${id}-note`}
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              rows={4}
+              rows={3}
               className={`${field} resize-y py-2.5`}
             />
           </div>
 
+          <Checklist items={checklist} onChange={changeChecklist} />
+
           <fieldset>
             <legend className={label}>Proyecto</legend>
             <div className="mt-2 flex flex-wrap gap-2">
-              {projects.map((p) => (
+              {projects.filter((p) => !p.archived || p.id === task.projectId).map((p) => (
                 <button
                   key={p.id}
                   type="button"

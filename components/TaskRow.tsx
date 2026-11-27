@@ -14,6 +14,7 @@ import { carriedLabel, diffDays, remainingLabel, shortDay } from "@/lib/dates";
 import { projectStyle } from "@/lib/projects";
 import type { Task } from "@/lib/types";
 import { useBoard } from "./BoardContext";
+import { ChecklistBadge } from "./Checklist";
 
 /** Días que quedan para la fecha límite; urgente con 2 días o menos. */
 export function dueLabel(task: Task, today: string) {
@@ -179,6 +180,7 @@ export function TaskRow({
           </button>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
             {project ? <span className="pill">{project.name}</span> : null}
+            <ChecklistBadge items={task.checklist} className="text-ink-2" />
             {task.isFixed ? (
               <span className="inline-flex items-center gap-1 font-medium text-ink-2">
                 <Lock size={12} strokeWidth={2.25} aria-hidden />

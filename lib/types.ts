@@ -9,6 +9,7 @@ export type Project = {
   color: string;
   colorDark: string;
   sort: number;
+  archived: boolean;
 };
 
 export type Suggestion = {
@@ -17,10 +18,13 @@ export type Suggestion = {
   label: string;
 };
 
+export type ChecklistItem = { id: string; text: string; done: boolean };
+
 export type Task = {
   id: string;
   title: string;
   note: string | null;
+  checklist: ChecklistItem[];
   projectId: number;
   status: TaskStatus;
   scheduledFor: string | null;

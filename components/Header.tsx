@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { CalendarDays, FolderKanban, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -71,6 +71,10 @@ export function AvatarMenu() {
           {themeItem("system", "Tema del sistema", <Monitor size={16} aria-hidden />)}
           {themeItem("light", "Tema claro", <Sun size={16} aria-hidden />)}
           {themeItem("dark", "Tema oscuro", <Moon size={16} aria-hidden />)}
+          <Link href="/proyectos" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <FolderKanban size={16} aria-hidden />
+            Proyectos
+          </Link>
           <button type="button" role="menuitem" onClick={logout} className={item}>
             <LogOut size={16} aria-hidden />
             Salir

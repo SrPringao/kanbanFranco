@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -23,6 +24,8 @@ export const projects = pgTable("projects", {
   color: text("color").notNull(),
   colorDark: text("color_dark").notNull(),
   sort: integer("sort").notNull().default(0),
+  /** Archivado: no sale al agregar ni en filtros, pero sus tareas se conservan. */
+  archived: boolean("archived").notNull().default(false),
 });
 
 export type SuggestedWhen = {
@@ -31,12 +34,16 @@ export type SuggestedWhen = {
   label: string;
 };
 
+export type ChecklistItem = { id: string; text: string; done: boolean };
+
 export const tasks = pgTable(
   "tasks",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     title: text("title").notNull(),
     note: text("note"),
+    /** Pasos dentro de la tarea (ej. cada actividad de una reunión sobre el mismo tema). */
+    checklist: jsonb("checklist").$type<ChecklistItem[]>().notNull().default(sql`'[]'::jsonb`),
     projectId: integer("project_id")
       .notNull()
       .references(() => projects.id),

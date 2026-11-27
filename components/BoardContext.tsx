@@ -169,6 +169,7 @@ export function BoardProvider({ board, children }: { board: Board; children: Rea
         id,
         title: input.title,
         note: null,
+        checklist: [],
         projectId: input.projectId,
         status: "todo",
         scheduledFor: input.scheduledFor,

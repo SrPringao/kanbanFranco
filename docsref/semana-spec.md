@@ -155,6 +155,10 @@ Contenedor centrado con `max-width: 1160px`, padding de 40px arriba y 24px a los
 - **Barra de agregar flotante** abajo (fija, blanca, radio 20px, sombra `0 10px 30px rgba(24,24,27,.12)`). Al enfocarla se abre una hoja inferior (bottom sheet) con los chips de proyecto y "¿Para cuándo?".
 - Todos los objetivos táctiles miden al menos 44px.
 
+### 3.2b Proyectos (`/proyectos`)
+
+Desde el menú del avatar o el botón "+" junto a los chips de proyecto. Permite agregar un proyecto (nombre, grupo existente o nuevo, color de la paleta o propio), editarlo y archivarlo. El color elegido se ajusta solo para tener contraste 4.5:1 sobre blanco (`color`) y sobre la superficie oscura (`color_dark`), con vista previa en ambos temas. Los archivados no salen al agregar, en filtros ni para Grokbot, pero sus tareas se conservan. El seed solo crea los proyectos iniciales si no existen, así que los cambios hechos en la app se respetan en cada deploy.
+
 ### 3.3 Vista Semana (`/semana`)
 
 Botón "Semana" del encabezado. 5 columnas de lunes a viernes más "Sin día" (tareas con solo `due_before`). Se pueden arrastrar tareas entre días. Usa el mismo estilo de fila, en versión compacta. Lleva navegación ‹ semana › y la misma barra de filtros.

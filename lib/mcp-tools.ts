@@ -13,6 +13,7 @@ import {
   shortDay,
   weekdayName,
 } from "./dates";
+import { checklistItem, checklistProgress, CHECKLIST_MAX_ITEMS } from "./checklist";
 import { resolveProject } from "./projects";
 import * as db from "./tasks";
 import type { Project, Task } from "./types";
@@ -26,7 +27,9 @@ async function projectsOrThrow() {
   return db.listProjects();
 }
 
-export function pickProject(input: string, projects: Project[]) {
+export function pickProject(input: string, allProjects: Project[]) {
+  // Los proyectos archivados ya no reciben tareas nuevas.
+  const projects = allProjects.filter((p) => !p.archived);
   const project = resolveProject(input, projects);
   if (!project) {
     throw new InputError(
@@ -65,6 +68,14 @@ function describeDay(date: string | null, today: string) {
   return `el ${weekdayName(date)} ${shortDay(date).split(" ")[1]}`;
 }
 
+function toChecklist(items: string[] | undefined) {
+  return (items ?? [])
+    .map((text) => text.trim())
+    .filter(Boolean)
+    .slice(0, CHECKLIST_MAX_ITEMS)
+    .map((text) => checklistItem(text));
+}
+
 export type AddTaskArgs = {
   title: string;
   project: string;
@@ -73,6 +84,7 @@ export type AddTaskArgs = {
   due_before?: string;
   is_fixed?: boolean;
   note?: string;
+  checklist?: string[];
   source_note?: string;
 };
 
@@ -97,6 +109,7 @@ export async function addTaskFromArgs(args: AddTaskArgs, source: "grokbot" | "ma
     dueBefore,
     isFixed: args.is_fixed ?? false,
     note: args.note ?? null,
+    checklist: toChecklist(args.checklist),
     source,
     sourceNote: args.source_note ?? null,
   });
@@ -151,8 +164,10 @@ function publicTask(task: Task, projects: Map<number, Project>) {
     is_fixed: task.isFixed,
     rank: task.rank,
     note: task.note,
+    checklist: task.checklist.map((item, index) => ({ position: index + 1, id: item.id, text: item.text, done: item.done })),
     source_note: task.sourceNote,
     suggested_when: task.suggestedWhen?.label ?? null,
+    batch_id: task.batchId,
     batch_label: task.batchLabel,
   };
 }
@@ -190,7 +205,7 @@ async function requireTask(id: string) {
 
 // ---- Servidor ----
 
-const projectParam = z.string().describe("Slug o nombre: qualytech, ruralia, cuantiva o beatriz.");
+const projectParam = z.string().describe("Slug o nombre del proyecto (ver list_projects), ej. qualytech, ruralia, cuantiva, beatriz.");
 const whenParam = z
   .string()
   .describe(
@@ -202,6 +217,10 @@ const workDayParam = z
     "Opcional: día en que se va a trabajar (lo saca del backlog). ISO, hoy, mañana o un día de la semana. Cadena vacía la regresa al backlog. Úsalo solo si el usuario dice cuándo la hará.",
   );
 const dueParam = z.string().describe("Alias de when: fecha límite en ISO o palabras.");
+const checklistParam = z
+  .array(z.string())
+  .max(CHECKLIST_MAX_ITEMS)
+  .describe("Pasos de la tarea, uno por actividad. Úsalo para agrupar varias actividades del mismo cliente o módulo en una sola tarea.");
 
 export function buildMcpServer() {
   const server = new McpServer({ name: "semana", version: "1.0.0" });
@@ -214,7 +233,7 @@ export function buildMcpServer() {
     },
     async () =>
       safe(async () => {
-        const projects = await db.listProjects();
+        const projects = (await db.listProjects()).filter((p) => !p.archived);
         const data = { projects: projects.map((p) => ({ slug: p.slug, name: p.name, group: p.groupSlug })) };
         return reply(`Proyectos: ${projects.map((p) => p.name).join(", ")}.`, data);
       }),
@@ -233,6 +252,7 @@ export function buildMcpServer() {
         due_before: dueParam.optional(),
         is_fixed: z.boolean().optional().describe("true = acordado con alguien (la app pide confirmación antes de moverla)."),
         note: z.string().optional(),
+        checklist: checklistParam.optional(),
         source_note: z.string().optional().describe("De dónde salió, ej. «Mensaje de José Carlos»."),
       },
     },
@@ -248,7 +268,7 @@ export function buildMcpServer() {
     "suggest_tasks",
     {
       description:
-        "Deja tareas en la bandeja «De Grokbot · por acomodar» para que el usuario las acepte. Úsala con transcripts de reuniones o mensajes. Marca is_fixed lo acordado explícitamente con alguien; para lo de la próxima semana usa suggested_when = «proxima semana».",
+        "Deja tareas en la bandeja «De Grokbot · por acomodar» para que el usuario las acepte. Úsala con transcripts de reuniones o mensajes. AGRUPA: una sola tarea por cliente, módulo o tema, con cada actividad como paso en checklist (no una tarea por actividad). Marca is_fixed lo acordado explícitamente con alguien; para lo de la próxima semana usa suggested_when = «proxima semana».",
       inputSchema: {
         batch_label: z.string().describe("Ej. «Reunión Qualytech · lunes 23»"),
         source: z.enum(["meeting", "message"]),
@@ -263,6 +283,7 @@ export function buildMcpServer() {
               due_before: dueParam.optional(),
               is_fixed: z.boolean().optional(),
               note: z.string().optional(),
+              checklist: checklistParam.optional(),
             }),
           )
           .min(1),
@@ -288,6 +309,7 @@ export function buildMcpServer() {
             dueBefore,
             isFixed: item.is_fixed ?? false,
             note: item.note ?? null,
+            checklist: toChecklist(item.checklist),
             source: args.source,
             sourceNote: args.batch_label,
             suggestedWhen: {
@@ -403,6 +425,88 @@ export function buildMcpServer() {
   );
 
   server.registerTool(
+    "discard_suggestions",
+    {
+      description:
+        "Descarta sugerencias que siguen «por acomodar» (nunca toca tareas ya aceptadas). Por lote (batch_id o batch_label, como aparecen en list_tasks range=inbox) o por ids. Útil para rehacer un lote agrupado.",
+      inputSchema: {
+        batch_id: z.string().optional(),
+        batch_label: z.string().optional(),
+        ids: z.array(z.string()).optional(),
+      },
+    },
+    async (args) =>
+      safe(async () => {
+        const ids = (args.ids ?? []).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+        const batchId = args.batch_id && /^[0-9a-f-]{36}$/i.test(args.batch_id) ? args.batch_id : undefined;
+        if (!ids.length && !batchId && !args.batch_label) {
+          throw new InputError("Manda batch_id, batch_label o ids.");
+        }
+        const removed = await db.discardSuggestions({ ids, batchId, batchLabel: args.batch_label });
+        const n = removed.length;
+        return reply(
+          n ? `Descarté ${n} ${n === 1 ? "sugerencia" : "sugerencias"}.` : "No encontré sugerencias por acomodar con eso.",
+          { discarded: removed },
+        );
+      }),
+  );
+
+  server.registerTool(
+    "add_checklist_items",
+    {
+      description: "Agrega pasos al checklist de una tarea (al final).",
+      inputSchema: { id: z.string(), items: z.array(z.string()).min(1).max(CHECKLIST_MAX_ITEMS) },
+    },
+    async (args) =>
+      safe(async () => {
+        const task = await requireTask(args.id);
+        const added = toChecklist(args.items);
+        if (task.checklist.length + added.length > CHECKLIST_MAX_ITEMS) {
+          throw new InputError(`Una tarea admite hasta ${CHECKLIST_MAX_ITEMS} pasos.`);
+        }
+        const updated = (await db.updateTask(task.id, { checklist: [...task.checklist, ...added] }))!;
+        const projects = new Map((await db.listProjects()).map((p) => [p.id, p]));
+        const { done, total } = checklistProgress(updated.checklist);
+        return reply(`Agregué ${added.length} ${added.length === 1 ? "paso" : "pasos"} a «${updated.title}» (${done}/${total}).`, {
+          task: publicTask(updated, projects),
+        });
+      }),
+  );
+
+  server.registerTool(
+    "check_items",
+    {
+      description:
+        "Marca (o desmarca con done=false) pasos del checklist. Identifícalos por posición (1 = el primero) o por id, como vienen en list_tasks.",
+      inputSchema: {
+        id: z.string(),
+        items: z.array(z.union([z.number().int().min(1), z.string()])).min(1),
+        done: z.boolean().optional().describe("Por defecto true."),
+      },
+    },
+    async (args) =>
+      safe(async () => {
+        const task = await requireTask(args.id);
+        const done = args.done ?? true;
+        const targets = new Set<string>();
+        for (const ref of args.items) {
+          const item =
+            typeof ref === "number" ? task.checklist[ref - 1] : task.checklist.find((i) => i.id === ref);
+          if (!item) throw new InputError(`No encontré el paso «${ref}» en «${task.title}».`);
+          targets.add(item.id);
+        }
+        const checklist = task.checklist.map((item) => (targets.has(item.id) ? { ...item, done } : item));
+        const updated = (await db.updateTask(task.id, { checklist }))!;
+        const projects = new Map((await db.listProjects()).map((p) => [p.id, p]));
+        const progress = checklistProgress(updated.checklist);
+        return reply(
+          `${done ? "Marqué" : "Desmarqué"} ${targets.size} ${targets.size === 1 ? "paso" : "pasos"} de «${updated.title}» (${progress.done}/${progress.total}).`,
+          { task: publicTask(updated, projects) },
+        );
+      }),
+  );
+
+  server.registerTool(
     "set_priority",
     {
       description: "Reordena una tarea dentro de su día. position 1 = la primera.",
@@ -484,7 +588,8 @@ export function buildMcpServer() {
           const groups = new Map<string, string[]>();
           for (const t of pending) {
             const name = projects.get(t.projectId)?.name ?? "Sin proyecto";
-            groups.set(name, [...(groups.get(name) ?? []), `${t.title}${t.isFixed ? " (pactado)" : ""}`]);
+            const steps = t.checklist.length ? ` [${checklistProgress(t.checklist).done}/${t.checklist.length}]` : "";
+            groups.set(name, [...(groups.get(name) ?? []), `${t.title}${steps}${t.isFixed ? " (acordado)" : ""}`]);
           }
           for (const [name, titles] of groups) lines.push(`- ${name}: ${titles.join("; ")}`);
         }

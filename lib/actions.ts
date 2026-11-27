@@ -3,7 +3,10 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { isISODate, placementFor, type WhenKey } from "./dates";
+import { sanitizeChecklist } from "./checklist";
+import { deriveProjectColors, isHexColor } from "./colors";
 import { isUuid } from "./ids";
+import type { ChecklistItem } from "./types";
 import { readSession, SESSION_COOKIE, sessionSecret } from "./session";
 import * as db from "./tasks";
 
@@ -57,6 +60,7 @@ export async function completeTaskAction(id: string, done: boolean) {
 export type UpdateTaskInput = {
   title?: string;
   note?: string | null;
+  checklist?: ChecklistItem[];
   projectId?: number;
   scheduledFor?: string | null;
   dueBefore?: string | null;
@@ -70,6 +74,7 @@ export async function updateTaskAction(id: string, changes: UpdateTaskInput) {
   await db.updateTask(cleanId(id), {
     title: title?.slice(0, 500),
     note: changes.note === undefined ? undefined : changes.note?.trim() || null,
+    checklist: changes.checklist === undefined ? undefined : sanitizeChecklist(changes.checklist),
     projectId: changes.projectId === undefined ? undefined : Number(changes.projectId),
     scheduledFor: cleanDate(changes.scheduledFor),
     dueBefore: cleanDate(changes.dueBefore),
@@ -122,5 +127,41 @@ export async function planAction(id: string, day: string, orderedIds?: string[])
   if (!date) throw new Error("Fecha inválida");
   await db.updateTask(cleanId(id), { scheduledFor: date });
   if (orderedIds?.length) await db.reorder(orderedIds.map(cleanId));
+  refresh();
+}
+
+// ---- Proyectos ----
+
+export type ProjectInput = { name: string; groupSlug: string; baseColor: string };
+
+function cleanProject(input: Partial<ProjectInput>) {
+  const name = input.name?.trim().slice(0, 40);
+  const groupSlug = input.groupSlug?.trim().slice(0, 40);
+  if (input.name !== undefined && !name) throw new Error("Falta el nombre");
+  if (input.groupSlug !== undefined && !groupSlug) throw new Error("Falta el grupo");
+  if (input.baseColor !== undefined && !isHexColor(input.baseColor)) throw new Error("Color inválido");
+  return {
+    name,
+    groupSlug,
+    ...(input.baseColor ? deriveProjectColors(input.baseColor) : {}),
+  };
+}
+
+export async function createProjectAction(input: ProjectInput) {
+  await guard();
+  const clean = cleanProject(input);
+  await db.createProject({
+    name: clean.name!,
+    groupSlug: clean.groupSlug!,
+    color: clean.color!,
+    colorDark: clean.colorDark!,
+  });
+  refresh();
+}
+
+export async function updateProjectAction(id: number, input: Partial<ProjectInput> & { archived?: boolean }) {
+  await guard();
+  if (!Number.isInteger(id)) throw new Error("Proyecto inválido");
+  await db.updateProject(id, { ...cleanProject(input), archived: input.archived });
   refresh();
 }

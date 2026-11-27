@@ -7,6 +7,7 @@ import { projectStyle } from "@/lib/projects";
 import type { Task } from "@/lib/types";
 import { backlogGroups } from "@/lib/views";
 import { useBoard } from "./BoardContext";
+import { ChecklistBadge } from "./Checklist";
 
 /** Prefijo de id para que el arrastre distinga tareas del backlog. */
 export const BACKLOG_PREFIX = "backlog:";
@@ -83,6 +84,12 @@ function BacklogItem({ task }: { task: Task }) {
         <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-ink-3">
           <span className="dot !size-2" aria-hidden />
           {project?.name}
+          {task.checklist.length ? (
+            <>
+              <span aria-hidden>·</span>
+              <ChecklistBadge items={task.checklist} />
+            </>
+          ) : null}
           {task.isFixed ? (
             <>
               <span aria-hidden>·</span>

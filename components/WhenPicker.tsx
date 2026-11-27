@@ -48,6 +48,17 @@ export function WhenPicker() {
             <h2 id={`${id}-title`} className="mt-0.5 text-base font-semibold">
               {task.title}
             </h2>
+            {task.checklist.length ? (
+              <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-[13px] text-ink-2">
+                {task.checklist.map((item) => (
+                  <li key={item.id} className="flex gap-2">
+                    <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink-3" aria-hidden />
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {task.note ? <p className="mt-2 whitespace-pre-line text-[13px] text-ink-3">{task.note}</p> : null}
           </div>
           <button
             type="button"
