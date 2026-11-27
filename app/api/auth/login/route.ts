@@ -7,7 +7,12 @@ import { SESSION_COOKIE, sessionCookieOptions, sessionSecret, signSession } from
 export async function POST(request: NextRequest) {
   await connection();
   const secret = sessionSecret();
-  if (!passwordConfigured() || !secret) return json({ error: "Falta configurar la contraseña" }, 500);
+  if (!passwordConfigured() || !secret) {
+    // En los logs del servidor queda cuál falta; al navegador solo un aviso general.
+    const missing = [!passwordConfigured() && "APP_PASSWORD_HASH", !secret && "SESSION_SECRET"].filter(Boolean);
+    console.error(`[login] Faltan variables de entorno: ${missing.join(", ")}`);
+    return json({ error: "Falta configurar el servidor. Revisa las variables de entorno." }, 500);
+  }
 
   const body = (await request.json().catch(() => null)) as { password?: unknown } | null;
   const given = typeof body?.password === "string" ? body.password : "";

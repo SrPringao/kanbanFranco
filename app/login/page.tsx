@@ -32,7 +32,6 @@ export default function LoginPage() {
     <main className="grid min-h-dvh place-items-center px-4">
       <div className="card w-full max-w-sm rounded-3xl p-8">
         <h1 className="text-[28px] font-bold tracking-[-0.02em]">Semana</h1>
-        <p className="mt-1 text-[15px] text-ink-2">Qualytech y Cuantiva, día por día.</p>
         <form onSubmit={submit} className="mt-6">
           <label htmlFor="password" className="text-[13px] font-medium text-ink-3">
             Contraseña
