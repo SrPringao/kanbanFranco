@@ -77,3 +77,19 @@ export function sessionCookieOptions(maxAge = SESSION_MAX_AGE) {
     maxAge,
   };
 }
+
+/** SESSION_SECRET (o AUTH_SECRET, nombre anterior). */
+export function sessionSecret() {
+  return process.env.SESSION_SECRET || process.env.AUTH_SECRET || "";
+}
+
+/** MCP_TOKEN (o API_TOKEN, nombre anterior). */
+export function bearerToken() {
+  return process.env.MCP_TOKEN || process.env.API_TOKEN || "";
+}
+
+export async function hasValidBearer(header: string | null) {
+  const token = bearerToken();
+  if (!header?.startsWith("Bearer ") || !token) return false;
+  return matchSecret(header.slice("Bearer ".length).trim(), token);
+}

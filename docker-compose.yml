@@ -1,6 +1,6 @@
 # Local: docker compose up -d db
 # Luego: npm run db:migrate && npm run db:seed && npm run dev
-# VPS: llena APP_PASSWORD, API_TOKEN y AUTH_SECRET en .env y corre docker compose up -d --build
+# VPS: llena APP_PASSWORD_HASH, MCP_TOKEN y SESSION_SECRET en .env y corre docker compose up -d --build
 
 services:
   db:
@@ -30,10 +30,10 @@ services:
       - "${WEB_PORT:-3000}:3000"
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@db:5432/${POSTGRES_DB:-kanban}
-      APP_PASSWORD: ${APP_PASSWORD:-}
-      API_TOKEN: ${API_TOKEN:-}
-      AUTH_SECRET: ${AUTH_SECRET:-}
-      APP_URL: ${APP_URL:-http://localhost:3000}
+      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:-}
+      MCP_TOKEN: ${MCP_TOKEN:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      TZ: America/Mexico_City
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Mexico_City}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
 

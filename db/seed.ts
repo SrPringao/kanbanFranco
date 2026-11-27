@@ -1,39 +1,34 @@
 import { loadEnvFile } from "./load-env";
 import { getDb, getPool } from "./index";
-import { companies, projects } from "./schema";
+import { projects } from "./schema";
 
 loadEnvFile();
 
-const companyRows = [
-  { id: "qualytech", name: "Qualytech", color: "#1A3A8A" },
-  { id: "cuantiva", name: "Cuantiva", color: "#5F40A1" },
-];
-
-const projectRows = [
-  { id: "ruralia", companyId: "cuantiva", name: "Ruralia", color: "#3A746B" },
-  { id: "cuantiva", companyId: "cuantiva", name: "Cuantiva", color: "#5F40A1" },
-  { id: "beatriz", companyId: "cuantiva", name: "Beatriz", color: "#761232" },
+const rows = [
+  { slug: "qualytech", name: "Qualytech", groupSlug: "qualytech", color: "#2747C9", colorDark: "#8197F5", sort: 1 },
+  { slug: "ruralia", name: "Ruralia", groupSlug: "cuantiva", color: "#3A746B", colorDark: "#6DBAA9", sort: 2 },
+  { slug: "cuantiva", name: "Cuantiva", groupSlug: "cuantiva", color: "#5F40A1", colorDark: "#A88CE6", sort: 3 },
+  { slug: "beatriz", name: "Beatriz", groupSlug: "cuantiva", color: "#761232", colorDark: "#E57C98", sort: 4 },
 ];
 
 async function main() {
   const db = getDb();
-  for (const company of companyRows) {
-    await db.insert(companies).values(company).onConflictDoUpdate({
-      target: companies.id,
-      set: { name: company.name, color: company.color },
-    });
+  for (const row of rows) {
+    await db
+      .insert(projects)
+      .values(row)
+      .onConflictDoUpdate({
+        target: projects.slug,
+        set: {
+          name: row.name,
+          groupSlug: row.groupSlug,
+          color: row.color,
+          colorDark: row.colorDark,
+          sort: row.sort,
+        },
+      });
   }
-  for (const project of projectRows) {
-    await db.insert(projects).values(project).onConflictDoUpdate({
-      target: projects.id,
-      set: {
-        companyId: project.companyId,
-        name: project.name,
-        color: project.color,
-      },
-    });
-  }
-  console.log("Empresas y proyectos listos");
+  console.log("Proyectos listos");
   await getPool().end();
 }
 

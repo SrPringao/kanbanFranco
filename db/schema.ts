@@ -1,53 +1,60 @@
 import {
+  boolean,
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  serial,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const dueKind = pgEnum("due_kind", ["on", "before"]);
-export const firmness = pgEnum("firmness", ["fixed", "movable"]);
-export const ticketStatus = pgEnum("ticket_status", ["open", "done"]);
-export const ticketSource = pgEnum("ticket_source", ["manual", "bot"]);
-
-export const companies = pgTable("companies", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  color: text("color").notNull(),
-});
+export const taskStatus = pgEnum("task_status", ["inbox", "todo", "done"]);
+export const taskSource = pgEnum("task_source", ["manual", "grokbot", "meeting", "message"]);
 
 export const projects = pgTable("projects", {
-  id: text("id").primaryKey(),
-  companyId: text("company_id")
-    .notNull()
-    .references(() => companies.id),
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
+  groupSlug: text("group_slug").notNull(),
   color: text("color").notNull(),
+  colorDark: text("color_dark").notNull(),
+  sort: integer("sort").notNull().default(0),
 });
 
-export const tickets = pgTable(
-  "tickets",
+export type SuggestedWhen = {
+  scheduled_for?: string | null;
+  due_before?: string | null;
+  label: string;
+};
+
+export const tasks = pgTable(
+  "tasks",
   {
-    id: uuid("id").primaryKey(),
+    id: uuid("id").primaryKey().defaultRandom(),
     title: text("title").notNull(),
     note: text("note"),
-    companyId: text("company_id")
+    projectId: integer("project_id")
       .notNull()
-      .references(() => companies.id),
-    projectId: text("project_id").references(() => projects.id),
-    dueOn: date("due_on", { mode: "string" }),
-    dueKind: dueKind("due_kind").notNull().default("on"),
-    firmness: firmness("firmness").notNull().default("fixed"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    status: ticketStatus("status").notNull().default("open"),
-    source: ticketSource("source").notNull().default("manual"),
-    sourceLabel: text("source_label"),
+      .references(() => projects.id),
+    status: taskStatus("status").notNull().default("todo"),
+    scheduledFor: date("scheduled_for", { mode: "string" }),
+    dueBefore: date("due_before", { mode: "string" }),
+    isFixed: boolean("is_fixed").notNull().default(false),
+    rank: integer("rank").notNull().default(0),
+    source: taskSource("source").notNull().default("manual"),
+    sourceNote: text("source_note"),
+    suggestedWhen: jsonb("suggested_when").$type<SuggestedWhen>(),
+    batchId: uuid("batch_id"),
+    batchLabel: text("batch_label"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    doneAt: timestamp("done_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
   },
-  (table) => [index("tickets_status_due_idx").on(table.status, table.dueOn)],
+  (table) => [
+    index("tasks_status_scheduled_idx").on(table.status, table.scheduledFor),
+    index("tasks_status_due_idx").on(table.status, table.dueBefore),
+  ],
 );
