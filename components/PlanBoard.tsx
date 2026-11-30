@@ -16,7 +16,9 @@ export function PlanBoard() {
   return (
     <div className="flex flex-wrap items-start gap-4 sm:gap-6">
       <TodayList dropActive={fromBacklog && overList} />
-      <div style={{ flex: "1 1 320px" }}>
+      {/* min-w-0: sin él, los títulos truncados le imponen su ancho completo y la card se sale
+          de la pantalla en el celular. */}
+      <div className="min-w-0 max-w-full" style={{ flex: "1 1 320px" }}>
         <Backlog dropActive={!fromBacklog && activeTask !== null && overId === BACKLOG_ID} />
       </div>
     </div>

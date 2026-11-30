@@ -85,7 +85,7 @@ export function TodayList({ dropActive = false }: { dropActive?: boolean }) {
     <section
       ref={setNodeRef}
       aria-labelledby="hoy-title"
-      className={`card rounded-3xl p-2 transition-shadow ${dropActive ? "ring-2 ring-primary" : ""}`}
+      className={`card min-w-0 max-w-full rounded-3xl p-2 transition-shadow ${dropActive ? "ring-2 ring-primary" : ""}`}
       style={{ flex: "999 1 560px" }}
     >
       {isToday ? (
