@@ -2,7 +2,6 @@
 
 Plataforma personal (un solo usuario) para organizar tareas por **día y prioridad** entre dos trabajos: **Qualytech** y **Cuantiva** (Cuantiva tiene 3 proyectos: Ruralia, Cuantiva y Beatriz). No es un Kanban de columnas por estado: todo gira en torno a **qué hago hoy** (lista de Hoy), **qué tengo pendiente y para cuándo** (Backlog) y **qué me sugirió Grokbot**.
 
-
 - **Stack:** Next.js (App Router, TypeScript) + PostgreSQL + Tailwind CSS. ORM recomendado: Drizzle (o Prisma).
 - **Despliegue:** VPS propio con Docker Compose (app + Postgres).
 - **Integración:** servidor MCP dentro de la misma app para que Grokbot agregue y mueva tareas.
