@@ -19,5 +19,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg$).*)"],
+  // Manifest, service worker e íconos van sin sesión: iOS y Android los piden sin cookie
+  // al instalar la app; si se redirigen a /login, el teléfono la guarda como página web.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:svg|png|ico|webmanifest)$).*)",
+  ],
 };

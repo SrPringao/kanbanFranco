@@ -39,7 +39,8 @@ export function WhenPicker() {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
-        className="card anim-sheet w-full rounded-t-3xl p-5 sm:max-w-md sm:rounded-3xl"
+        data-scrollable
+        className="card anim-sheet max-h-[calc(100dvh-env(safe-area-inset-top)-16px)] w-full overflow-y-auto overscroll-contain rounded-t-3xl p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] sm:max-w-md sm:rounded-3xl sm:pb-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start gap-3">

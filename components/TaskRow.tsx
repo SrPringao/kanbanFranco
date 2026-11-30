@@ -145,9 +145,12 @@ export function TaskRow({
     >
       {/* Acción revelada al deslizar (celular) */}
       {canMove || canUnschedule ? (
+        // z-0: contexto de apilamiento propio. Sin él, el z-10 de los botones los pintaba
+        // encima de la fila (se veían «Backlog» y «Mañana» sobre el texto).
         <div
-          className="absolute inset-y-0 right-0 flex items-center gap-2 pr-3 sm:hidden"
+          className="absolute inset-y-0 right-0 z-0 flex items-center gap-2 pr-3 sm:hidden"
           aria-hidden={!swipe.revealed}
+          inert={!swipe.revealed}
         >
           {canUnschedule ? <BacklogButton task={task} /> : null}
           {canMove ? <TomorrowButton task={task} /> : null}
@@ -158,7 +161,7 @@ export function TaskRow({
         {...swipe.handlers}
         onClickCapture={onClickCapture}
         style={{ transform: `translateX(${swipe.offset}px)`, transition: swipe.active ? "none" : "transform 150ms" }}
-        className={`relative flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 hover:bg-surface-hover ${
+        className={`touch-drag relative z-[1] flex items-center gap-3 rounded-2xl bg-surface px-3 py-3 hover:bg-surface-hover sm:px-4 sm:py-3.5 ${
           dragging ? "bg-surface-hover" : ""
         } touch-pan-y`}
       >

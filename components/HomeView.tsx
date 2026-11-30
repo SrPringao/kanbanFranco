@@ -1,6 +1,7 @@
 "use client";
 
 import type { Board } from "@/lib/types";
+import { AppShell } from "./AppShell";
 import { BoardProvider } from "./BoardContext";
 import { DragLayer } from "./DragLayer";
 import { FilterBar } from "./FilterBar";
@@ -22,7 +23,7 @@ export function HomeView({
   return (
     <BoardProvider board={board}>
       <DragLayer>
-        <main className="mx-auto flex max-w-[1160px] flex-col gap-4 px-4 pb-28 pt-6 sm:gap-6 sm:px-6 sm:pb-16 sm:pt-10">
+        <AppShell withFab className="mx-auto flex max-w-[1160px] flex-col gap-4 px-4 pb-28 pt-6 sm:gap-6 sm:px-6 sm:pb-16 sm:pt-10">
           <Header />
           <WeekStripMobile weekStart={weekStart} />
           <QuickAdd />
@@ -30,7 +31,7 @@ export function HomeView({
           <FilterBar />
           <PlanBoard />
           <WeekStrip weekStart={weekStart} />
-        </main>
+        </AppShell>
       </DragLayer>
       <TaskDrawer />
       <WhenPicker />

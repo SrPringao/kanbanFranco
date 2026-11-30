@@ -63,7 +63,7 @@ function BacklogItem({ task }: { task: Task }) {
       {...attributes}
       {...listeners}
       style={projectStyle(project)}
-      className={`group relative flex touch-pan-y items-center gap-3 rounded-2xl p-2 hover:bg-surface-hover ${
+      className={`touch-drag group relative flex touch-pan-y items-center gap-3 rounded-2xl p-2 hover:bg-surface-hover ${
         isDragging ? "opacity-40" : ""
       }`}
     >

@@ -9,6 +9,7 @@ import { projectStyle } from "@/lib/projects";
 import type { Project } from "@/lib/types";
 import { useBoard } from "./BoardContext";
 import { Calendar } from "./DatePicker";
+import { useKeyboardInset } from "./useKeyboardInset";
 
 const WHEN_CHIPS: { key: WhenKey; label: string }[] = [
   { key: "hoy", label: "Hoy" },
@@ -193,7 +194,7 @@ function DateChip({ state }: { state: QuickState }) {
           id={`${id}-panel`}
           role="dialog"
           aria-label="Elegir fecha"
-          className="card anim-fade absolute left-0 top-11 z-30 rounded-2xl p-3 max-sm:fixed max-sm:left-1/2 max-sm:top-4 max-sm:-translate-x-1/2"
+          className="card anim-fade absolute left-0 top-11 z-30 rounded-2xl p-3 max-sm:fixed max-sm:left-1/2 max-sm:top-[calc(env(safe-area-inset-top)+16px)] max-sm:-translate-x-1/2"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -239,6 +240,30 @@ function WhenChips({ state }: { state: QuickState }) {
 const Separator = () => <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />;
 
 const PLACEHOLDER = "Qué hay que hacer… ej. «validar formulario Beatriz, para mañana»";
+
+/**
+ * iOS solo abre el teclado si el foco ocurre dentro del toque. La hoja todavía no existe en
+ * ese momento, así que se enfoca un campo invisible; luego la hoja pasa el foco a su campo
+ * y el teclado se queda abierto.
+ */
+let keyboardPrimer: HTMLInputElement | null = null;
+
+function primeKeyboard() {
+  releaseKeyboardPrimer();
+  const input = document.createElement("input");
+  input.setAttribute("aria-hidden", "true");
+  input.tabIndex = -1;
+  // 16px: con menos, iOS hace zoom al enfocar.
+  input.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0";
+  document.body.appendChild(input);
+  input.focus();
+  keyboardPrimer = input;
+}
+
+function releaseKeyboardPrimer() {
+  keyboardPrimer?.remove();
+  keyboardPrimer = null;
+}
 
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -310,7 +335,10 @@ export function QuickAdd() {
       <div className="fixed inset-x-3 bottom-3 z-40 sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <button
           type="button"
-          onClick={() => setSheetOpen(true)}
+          onClick={() => {
+            primeKeyboard();
+            setSheetOpen(true);
+          }}
           className="flex h-14 w-full items-center gap-3 rounded-[20px] border border-line bg-surface px-4 text-left text-[15px] text-ink-3 shadow-float"
         >
           <Plus size={20} aria-hidden />
@@ -324,9 +352,15 @@ export function QuickAdd() {
 
 function MobileSheet({ state, onClose }: { state: QuickState; onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const keyboard = useKeyboardInset();
 
+  // Solo al abrir: si se repitiera en cada render, el teclado reaparecería al usar el calendario.
   useEffect(() => {
     input.current?.focus();
+    releaseKeyboardPrimer();
+  }, []);
+
+  useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -337,7 +371,11 @@ function MobileSheet({ state, onClose }: { state: QuickState; onClose: () => voi
       <div className="anim-fade absolute inset-0 bg-black/40" onClick={onClose} />
       <form
         className="anim-sheet absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface p-4"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
+        // Con el teclado abierto la hoja se sube encima de él; si no, respeta la barra de inicio.
+        style={{
+          bottom: keyboard,
+          paddingBottom: keyboard ? 16 : "calc(env(safe-area-inset-bottom) + 16px)",
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           state.submit();

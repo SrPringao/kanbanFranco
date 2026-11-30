@@ -24,6 +24,7 @@ import type { Board, Task } from "@/lib/types";
 import { byRank } from "@/lib/views";
 import { BoardProvider, useBoard } from "./BoardContext";
 import { FilterBar } from "./FilterBar";
+import { AppShell } from "./AppShell";
 import { AvatarMenu } from "./Header";
 import { TaskDrawer } from "./TaskDrawer";
 import { ChecklistBadge } from "./Checklist";
@@ -54,7 +55,7 @@ function CompactRow({ task, overlay = false }: { task: Task; overlay?: boolean }
       {...(overlay ? {} : attributes)}
       {...(overlay ? {} : listeners)}
       style={projectStyle(project)}
-      className={`relative flex touch-pan-y items-start gap-2.5 rounded-[14px] bg-surface p-2.5 ${
+      className={`touch-drag relative flex touch-pan-y items-start gap-2.5 rounded-[14px] bg-surface p-2.5 ${
         isDragging ? "opacity-40" : ""
       } ${overlay ? "shadow-float ring-1 ring-line" : "hover:bg-surface-hover"}`}
     >
@@ -185,7 +186,7 @@ function WeekBody({ weekStart }: { weekStart: string }) {
   const navButton = "grid size-11 place-items-center rounded-full border border-line bg-surface text-ink-2 hover:text-ink";
 
   return (
-    <main className="mx-auto flex max-w-[1400px] flex-col gap-5 px-4 pb-16 pt-6 sm:gap-6 sm:px-6 sm:pt-10">
+    <AppShell className="mx-auto flex max-w-[1400px] flex-col gap-5 px-4 pb-16 pt-6 sm:gap-6 sm:px-6 sm:pt-10">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link href={homeQuery} aria-label="Volver a hoy" className={navButton}>
@@ -246,6 +247,6 @@ function WeekBody({ weekStart }: { weekStart: string }) {
         </div>
         <DragOverlay>{dragging ? <ul><CompactRow task={dragging} overlay /></ul> : null}</DragOverlay>
       </DndContext>
-    </main>
+    </AppShell>
   );
 }

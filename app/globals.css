@@ -93,11 +93,21 @@
 @layer base {
   html {
     background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     @apply bg-page text-ink font-sans antialiased;
     font-size: 15px;
     line-height: 1.45;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Sin la espera de doble toque para hacer zoom: los botones responden al instante. */
+  button,
+  a,
+  label,
+  [role="button"] {
+    touch-action: manipulation;
   }
   html.theme-ready body,
   html.theme-ready body * {
@@ -195,5 +205,53 @@
   *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* ---- Celular: se comporta como app (PWA) ----
+   Mismo enfoque que ExpenseBro: html y body fijos y sin scroll, el marco (.app-shell) mide
+   exactamente la pantalla y solo <main> se desplaza, sin rebote. Así arriba queda fijo: al
+   jalar no se baja la página ni se ve el fondo. */
+@media (max-width: 639px) {
+  html,
+  body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .app-shell {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+  .app-scroll {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+    padding-top: calc(env(safe-area-inset-top) + 16px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 32px);
+  }
+  /* Espacio para la barra flotante de agregar (56px + 12px de margen) y un respiro. */
+  .app-scroll-fab {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 104px);
+  }
+  .status-scrim {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    height: env(safe-area-inset-top);
+    background: var(--bg);
+    pointer-events: none;
+  }
+  /* Mantener presionado para arrastrar no debe seleccionar texto ni abrir el menú de iOS. */
+  .touch-drag {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 }

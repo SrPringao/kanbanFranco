@@ -7,6 +7,7 @@ import { createProjectAction, updateProjectAction } from "@/lib/actions";
 import { deriveProjectColors, isHexColor, PROJECT_PALETTE } from "@/lib/colors";
 import { projectStyle } from "@/lib/projects";
 import type { Project } from "@/lib/types";
+import { AppShell } from "./AppShell";
 import { AvatarMenu } from "./Header";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -268,7 +269,7 @@ export function ProjectsView({ projects, openCounts }: { projects: Project[]; op
   };
 
   return (
-    <main className="mx-auto flex max-w-[760px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <AppShell className="mx-auto flex max-w-[760px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
@@ -334,6 +335,6 @@ export function ProjectsView({ projects, openCounts }: { projects: Project[]; op
           <ul className="flex flex-col gap-1 opacity-70">{archived.map(row)}</ul>
         </section>
       ) : null}
-    </main>
+    </AppShell>
   );
 }

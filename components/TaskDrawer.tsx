@@ -5,8 +5,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { projectStyle } from "@/lib/projects";
 import type { Task } from "@/lib/types";
 import { useBoard } from "./BoardContext";
+import { AutoTextarea } from "./AutoTextarea";
 import { Checklist } from "./Checklist";
 import { DatePicker } from "./DatePicker";
+import { useKeyboardInset } from "./useKeyboardInset";
 
 export function TaskDrawer() {
   const { openTaskId, tasks } = useBoard();
@@ -27,6 +29,7 @@ function DrawerForm({ task }: { task: Task }) {
   const [dueBefore, setDueBefore] = useState(task.dueBefore ?? "");
   const [isFixed, setFixed] = useState(task.isFixed);
   const [checklist, setChecklist] = useState(task.checklist);
+  const keyboard = useKeyboardInset();
 
   // Marcar, agregar y quitar pasos se guarda al momento; el texto, al salir del campo.
   function changeChecklist(next: typeof checklist, persist = true) {
@@ -35,7 +38,9 @@ function DrawerForm({ task }: { task: Task }) {
   }
 
   useEffect(() => {
-    titleRef.current?.focus();
+    // Con mouse se enfoca el título para editar rápido; en el celular abriría el teclado
+    // cada vez que solo quieres ver la tarea.
+    if (window.matchMedia("(pointer: fine)").matches) titleRef.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && closeTask();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -68,9 +73,11 @@ function DrawerForm({ task }: { task: Task }) {
           event.preventDefault();
           save();
         }}
-        className="anim-drawer absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-surface"
+        // Con el teclado abierto el panel termina encima de él: el campo y «Guardar» siguen a la vista.
+        style={{ bottom: keyboard }}
+        className="anim-drawer absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface sm:border-l sm:border-line"
       >
-        <header className="flex items-center justify-between px-5 pb-2 pt-5">
+        <header className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] sm:px-5 sm:pt-[calc(env(safe-area-inset-top)+20px)]">
           <h2 id={`${id}-heading`} className="text-lg font-semibold">
             {task.status === "inbox" ? "Sugerencia" : "Tarea"}
           </h2>
@@ -84,7 +91,7 @@ function DrawerForm({ task }: { task: Task }) {
           </button>
         </header>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-6">
+        <div data-scrollable className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 sm:px-5">
           <div>
             <label htmlFor={`${id}-title`} className={label}>
               Título
@@ -102,12 +109,12 @@ function DrawerForm({ task }: { task: Task }) {
             <label htmlFor={`${id}-note`} className={label}>
               Nota
             </label>
-            <textarea
+            <AutoTextarea
               id={`${id}-note`}
               value={note}
               onChange={(event) => setNote(event.target.value)}
               rows={3}
-              className={`${field} resize-y py-2.5`}
+              className={`${field} block resize-none overflow-hidden py-2.5 leading-6`}
             />
           </div>
 
@@ -181,7 +188,10 @@ function DrawerForm({ task }: { task: Task }) {
           ) : null}
         </div>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-line px-5 py-4">
+        <footer
+          className="flex items-center justify-between gap-3 border-t border-line px-4 pt-3 sm:px-5 sm:pt-4"
+          style={{ paddingBottom: keyboard ? 12 : "calc(env(safe-area-inset-bottom) + 12px)" }}
+        >
           <button
             type="button"
             onClick={() =>

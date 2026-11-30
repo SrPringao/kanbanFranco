@@ -4,6 +4,7 @@ import { Check, ListChecks, Plus, X } from "lucide-react";
 import { useId, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { CHECKLIST_MAX_ITEMS, checklistItem, checklistProgress } from "@/lib/checklist";
 import type { ChecklistItem } from "@/lib/types";
+import { AutoTextarea } from "./AutoTextarea";
 
 /**
  * Pasos de una tarea. Cada cambio se guarda al momento (no espera a "Guardar"), así marcar
@@ -84,20 +85,28 @@ export function Checklist({
                 {item.done ? <Check size={12} strokeWidth={3} aria-hidden /> : null}
               </span>
             </button>
-            <input
+            <AutoTextarea
               value={item.text}
+              rows={1}
               aria-label="Texto del paso"
               onChange={(event) =>
                 onChange(
-                  items.map((i) => (i.id === item.id ? { ...i, text: event.target.value } : i)),
+                  // Un paso es una sola línea de texto: los saltos se vuelven espacios.
+                  items.map((i) => (i.id === item.id ? { ...i, text: event.target.value.replace(/\s*\n\s*/g, " ") } : i)),
                   false,
                 )
               }
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
               onBlur={(event) => {
                 if (!event.target.value.trim()) onChange(items.filter((i) => i.id !== item.id));
                 else onChange(items);
               }}
-              className={`min-h-9 flex-1 bg-transparent py-1.5 text-[14px] outline-none ${
+              className={`block min-h-9 min-w-0 flex-1 resize-none overflow-hidden break-words bg-transparent py-1.5 text-[14px] leading-6 outline-none ${
                 item.done ? "text-ink-done line-through" : "text-ink"
               }`}
             />
